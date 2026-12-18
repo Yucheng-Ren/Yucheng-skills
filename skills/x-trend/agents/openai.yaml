@@ -1,0 +1,14 @@
+interface:
+  display_name: X Trend
+  short_description: Explore bilingual X trends across any topic
+  default_prompt: Use $x-trend to explore today’s topics in English and Chinese, following
+    the subject and timeframe in my question.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
