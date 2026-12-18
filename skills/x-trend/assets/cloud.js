@@ -32,8 +32,8 @@ function trendCloud(field, toggle, onPick, initial = 0) {
     const placed=[];
     for(const p of sorted) {
       const depth=(p.z+1)/2, hot=p.i===focus;
-      const scale=Math.min((hot?Math.min(1.9,Math.max(1.3,width*.31/p.w)):(.62+.38*depth)*Math.min(1,width*.255/p.w)),
-        width*(hot?.52:.32)/p.w, height*.22/p.h);
+      // Camera depth affects opacity only. Focus cannot reverse the heat order.
+      const scale=p.fit*(hot?p.boost:1);
       const w=p.w*scale/2, h=p.h*scale/2;
       const x=width*.5+p.x*(width*.49-w), y=height*.5+p.y*(height*.48-h);
       let best=Infinity, bx=x, by=y;
@@ -72,7 +72,28 @@ function trendCloud(field, toggle, onPick, initial = 0) {
   }
   function refresh(){
     width=field.clientWidth;height=field.clientHeight;
-    for(const p of points){p.w=p.el.offsetWidth||1;p.h=p.el.offsetHeight||1}
+    if(!points.length || !width || !height)return;
+    const scores=points.map(p=>Number(p.el.getAttribute('data-weight')));
+    const valid=points.every((p,i)=>p.el.getAttribute('data-weight')?.trim() &&
+      Number.isFinite(scores[i]) && scores[i]>=0);
+    const lo=Math.min(...scores), hi=Math.max(...scores);
+    const minSize=Math.max(13,width*.032), maxSize=Math.max(minSize*1.8,width*.082);
+    for(const p of points){
+      const fraction=valid && hi>lo ? Math.sqrt((scores[p.i]-lo)/(hi-lo)) : .35;
+      p.size=minSize+(maxSize-minSize)*fraction;
+      p.el.style.fontSize=p.size+'px';
+    }
+    // Fit all labels together so a long translated name keeps its rank.
+    let fit=1;
+    for(const p of points){
+      p.w=p.el.offsetWidth||1;p.h=p.el.offsetHeight||1;
+      fit=Math.min(fit,width*.82/p.w,height*.18/p.h);
+    }
+    for(const p of points){
+      p.fit=fit;
+      const next=Math.min(...points.filter(q=>q.size>p.size).map(q=>q.size));
+      p.boost=Math.min(1.09,1+.45*(next/p.size-1));
+    }
     draw(0,true);wake();
   }
   function pin(i){pinned=i;hover=key=-1;anchor=null;wake()}
