@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from urllib.request import urlopen
 
+from sorting import preview
+
 BOARDS = ("most_actively_traded", "top_gainers", "top_losers")
 
 
@@ -91,7 +93,9 @@ def render(report, social, output):
                 raise ValueError("需要有效的 X 帖子链接")
     payload = json.dumps(dict(report, social=social), ensure_ascii=False, allow_nan=False)
     template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
-    output.write_text(template.replace("__DATA__", payload.replace("<", r"\u003c")), encoding="utf-8")
+    before, after = template.split("__DATA__")
+    page = before.replace("__PREVIEW__", preview(report, social))
+    output.write_text(page + payload.replace("<", r"\u003c") + after, encoding="utf-8")
 
 
 def main():
