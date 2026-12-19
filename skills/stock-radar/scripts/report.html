@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Radar · 美股收盘</title>
+<style>
+*{box-sizing:border-box}body{background:#10141c;color:#edf2fa;margin:5vh auto;padding:0 4%;max-width:1070px;font:15px/1.6 system-ui;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(26px,5vw,46px);margin:8px 0;letter-spacing:-.04em}
+small,p,th{color:#abbaCf}a,.up,b{color:#81e7c6}.down{color:#ffa3af}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 12px}
+button,input{font:inherit;background:#202936;border:0;border-radius:8px;color:inherit;padding:8px 12px;cursor:pointer}
+input{width:125px;margin-left:auto;cursor:text}button[aria-pressed=true]{background:#98e6cf;color:#10141c}
+section{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{text-align:right;border-bottom:1px solid #293242;padding:12px 9px}td:first-child,th:first-child{text-align:left}
+th button,td button{background:none;padding:0;font-weight:600}tr:hover,aside{background:#1b2330}
+aside{padding:18px;border-radius:10px;margin-bottom:12px}a{margin-right:12px}
+@media(max-width:600px){body{font-size:13px}input{width:100%}td,th{padding:10px 5px}}
+</style>
+<b>STOCK RADAR　/　US</b>
+<h1>美股收盘雷达</h1>
+<small id="stamp"></small>
+<nav><input type="search" placeholder="搜索代码" aria-label="搜索代码"></nav>
+<aside hidden></aside>
+<section><table><thead><tr></tr></thead><tbody></tbody></table></section>
+<p id="info"></p>
+<small>点击代码查看 X 讨论。RVOL 为当日成交股数除以前 20 个交易日的均量。缺失值以 — 标记。放量榜仅覆盖成交量榜中有数据的标的。</small>
+<script>
+const data = __DATA__;
+const $ = s => document.querySelector(s);
+const create = (parent, tag, text='') => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+};
+$('#stamp').textContent = 'Alpha Vantage · ' + data.updated + ' · USD';
+const active = data.boards.most_actively_traded;
+const boards = [active, data.boards.top_gainers, data.boards.top_losers, active.filter(r=>data.ratios[r.ticker]>=2)];
+const columns = ['ticker','price','change','volume','ratio','posts'];
+let tab=0, sort=-1, direction=-1;
+function details(ticker){
+  const panel=$('aside'), item=data.social.items?.[ticker];
+  panel.hidden=false;
+  panel.replaceChildren();
+  create(panel,'button','关闭').onclick=()=>panel.hidden=true;
+  create(panel,'strong','　'+ticker);
+  create(panel,'p',item ? data.social.window+' · '+item.summary : '暂无可验证的 X 样本');
+  item?.links.forEach((url,i)=>create(panel,'a','原帖 '+(i+1)).href=url);
+  create(panel,'a','在 X 搜索 ↗').href='https://x.com/search?q='+encodeURIComponent('$'+ticker);
+}
+function draw(){
+  const query=$('input').value.trim().toUpperCase().replace(/^\$/,'');
+  const rows=boards[tab].filter(r=>r.ticker.includes(query)).map(r=>({
+    ...r,ratio:data.ratios[r.ticker],posts:data.social.items?.[r.ticker]?.links.length
+  }));
+  if(sort>=0) rows.sort((a,b)=>{
+    const x=a[columns[sort]], y=b[columns[sort]];
+    if(x==null || y==null) return Number(x==null)-Number(y==null);
+    return direction*(x>y?1:x<y?-1:0);
+  });
+  $('tbody').replaceChildren();
+  rows.forEach(r=>{
+    const tr=create($('tbody'),'tr');
+    create(create(tr,'td'),'button',r.ticker).onclick=()=>details(r.ticker);
+    create(tr,'td',r.price);
+    create(tr,'td',(r.change>0?'+':'')+r.change.toFixed(2)+'%').className=r.change<0?'down':'up';
+    create(tr,'td',r.volume.toLocaleString('en-US'));
+    create(tr,'td',r.ratio==null?'—':r.ratio.toFixed(2)+'×');
+    create(tr,'td',r.posts??'—');
+  });
+  $('#info').textContent=rows.length+' 条 · RVOL 覆盖 '+Object.keys(data.ratios).length+'/'+active.length+' · '+data.warnings.join(' ');
+  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
+  document.querySelectorAll('th button').forEach((b,i)=>b.textContent=b.title+(i===sort?(direction===1?' ↑':' ↓'):''));
+}
+['成交量','涨幅','跌幅','放量 ≥2×'].forEach((name,i)=>{
+  const button=create($('nav'),'button',name);
+  button.onclick=()=>{tab=i;sort=i===3?4:-1;direction=-1;$('aside').hidden=true;draw()};
+});
+$('nav').append($('input'));
+['代码','股价','涨跌幅','成交股数','RVOL','X 样本'].forEach((name,i)=>{
+  const b=create(create($('tr'),'th'),'button');
+  b.title=name;
+  b.onclick=()=>{direction=sort===i?-direction:-1;sort=i;draw()};
+});
+$('input').oninput=()=>{$('aside').hidden=true;draw()};
+draw();
+</script>
+</html>
