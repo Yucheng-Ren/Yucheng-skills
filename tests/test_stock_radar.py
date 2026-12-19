@@ -44,3 +44,24 @@ class RadarTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             radar.render(radar.parse(feed()), {"day": "2026-01-21",
                          "items": {"TEST0": {"links": ["javascript:alert(1)"]}}}, None)
+
+    def test_numeric_sort_and_missing_last(self):
+        from sorting import ordered
+        rows = [{"volume": n} for n in (None, 20, 100, 0)]
+        for descending, expected in [(True, [100, 20, 0, None]), (False, [0, 20, 100, None])]:
+            result = ordered(rows, "volume", descending)
+            self.assertEqual([r["volume"] for r in result], expected)
+
+    def test_preview_has_volume_default_and_all_sort_directions(self):
+        from tempfile import TemporaryDirectory
+        report = radar.parse(feed())
+        report["boards"]["most_actively_traded"].reverse()
+        with TemporaryDirectory() as folder:
+            output = Path(folder) / "report.html"
+            radar.render(report, {}, output)
+            preview = output.read_text(encoding="utf-8").split("<script>")[0]
+        self.assertLess(preview.index(">TEST0<"), preview.index(">TEST19<"))
+        self.assertIn('aria-label="成交股数降序" checked', preview)
+        for key in ("ticker", "price", "change", "volume", "ratio", "posts"):
+            for direction in ("asc", "desc"):
+                self.assertIn(f'for="board0-{key}-{direction}"', preview)
