@@ -7,6 +7,7 @@
 | 技能 | 用途 | 使用指南 |
 | --- | --- | --- |
 | [X Trend](skills/x-trend/) | 追踪中英文 X 热点，生成交互式报告 | [示例与数据说明](docs/x-trend.md) |
+| [Stock Radar](skills/stock-radar/) | 查看美股成交量、涨跌幅榜、相对成交量和 X 讨论 | [示例与数据说明](docs/stock-radar.md) |
 
 ## 快速开始
 
