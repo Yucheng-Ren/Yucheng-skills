@@ -25,6 +25,10 @@ Write UTF-8 social.json with day matching the snapshot, window stating actual bo
 
     python3 scripts/radar.py --snapshot OUTPUT/Stock-Radar-YYYY-MM-DD.json --social social.json --out OUTPUT
 
+## Results table
+
+Default to descending share volume on every board, including custom reports built from alternative sources. Preserve board membership. Make every column heading a sort control with a visible direction indicator. Start ticker sorting A–Z and numeric sorting high to low, toggle on repeated clicks, keep missing values last, and retain the selection during filtering. Use scripts/sorting.py for a pre-rendered sortable preview when scripting is unavailable.
+
 ## Deliver
 
 Link the HTML report and summarize session, leaders, RVOL coverage and X sample limitations. Provide direct links for news cited in the reply. RVOL uses unadjusted share volume over the preceding 20 available trading sessions. Flag possible splits. The ≥2× screen covers only sampled volume leaders. Do not equate volume with dollar turnover or net inflows. Keep provider data private unless the user has redistribution rights.
