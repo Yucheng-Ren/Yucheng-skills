@@ -15,7 +15,7 @@
 python3 skills/stock-radar/scripts/radar.py --out /tmp/stock-radar
 ```
 
-生成按行情日期命名的 HTML 和 JSON。网页可离线切换榜单、搜索代码、按列排序。点击代码查看讨论和 X 搜索入口。脚本负责行情与渲染，X 样本由运行技能的助手检索整理，可搭配 [X Trend](x-trend.md)。单独运行脚本不会抓取 X。按 [输入格式](../skills/stock-radar/SKILL.md) 整理样本后，可复用快照，无需再次请求行情。
+生成按行情日期命名的 HTML 和 JSON。网页可离线切换榜单、搜索代码、按列排序。各榜默认按成交股数从高到低排列，点击列名切换排序，再点一次反向。代码从 A 到 Z 起排，数值从大到小起排，缺失值始终置底。禁用脚本时也可按列排序。点击代码查看讨论和 X 搜索入口。脚本负责行情与渲染，X 样本由运行技能的助手检索整理，可搭配 [X Trend](x-trend.md)。单独运行脚本不会抓取 X。按 [输入格式](../skills/stock-radar/SKILL.md) 整理样本后，可复用快照，无需再次请求行情。
 
 ```bash
 python3 skills/stock-radar/scripts/radar.py --snapshot /tmp/stock-radar/Stock-Radar-YYYY-MM-DD.json --social social.json --out /tmp/stock-radar
