@@ -5,6 +5,17 @@
 - 「今天美股成交量前 20 里，哪些股票放量超过两倍？结合中英文 X 原帖看看大家在讨论什么。」
 - 「只看最新收盘的成交量、涨幅和跌幅榜，跳过历史行情和 X。」
 
+## 中英双语 / Chinese and English
+
+每份报告都可用顶部的「中文 / English」切换语言。默认跟随本次提问的主要语言，也可以明确指定。切换语言时保留搜索、排序和展开的股票详情。禁用 JavaScript 的预览仍可切换语言和排序。
+
+- 「找出美股异常放量的股票」默认显示中文。
+- “Which US stocks traded at unusually high volume?” opens in English.
+
+命令行可用 `--lang zh` 或 `--lang en` 指定默认语言，优先于 `--prompt`。仅提供 `--prompt` 时，脚本忽略网址、代码片段和股票标签，根据剩余内容是否包含汉字判断。两者都省略时默认中文。
+
+新建 X 样本时请提供双语摘要，例如 `"summary": {"zh": "交易者关注成交量。", "en": "Traders focused on volume."}`。旧文件中的单语摘要按原文显示。
+
 ## 配置与运行
 
 需要 Python 3.10+，只用标准库。到 [Alpha Vantage](https://www.alphavantage.co/support/#api-key) 申请密钥，在运行环境的密钥设置中保存为 `ALPHAVANTAGE_API_KEY`。无需 Treg。不要把密钥写入仓库或聊天记录。
