@@ -59,6 +59,7 @@ function trendCloud(field, toggle, onPick, initial = 0) {
     }
   }
   function tick(now){
+    if(document.hidden || !field.clientWidth || !field.clientHeight){frame=0;return}
     const dt=Math.min(.05,(now-last)/1000);
     last=now;frame=0;
     draw(dt,reduce.matches);
@@ -77,7 +78,10 @@ function trendCloud(field, toggle, onPick, initial = 0) {
     const valid=points.every((p,i)=>p.el.getAttribute('data-weight')?.trim() &&
       Number.isFinite(scores[i]) && scores[i]>=0);
     const lo=Math.min(...scores), hi=Math.max(...scores);
-    const minSize=Math.max(13,width*.032), maxSize=Math.max(minSize*1.8,width*.082);
+    // Bound the text footprint as the number of events grows.
+    const density=Math.min(1,Math.sqrt(12/points.length));
+    const minSize=Math.max(13,width*.032*density);
+    const maxSize=Math.max(minSize*1.65,width*.082*density);
     for(const p of points){
       const fraction=valid && hi>lo ? Math.sqrt((scores[p.i]-lo)/(hi-lo)) : .35;
       p.size=minSize+(maxSize-minSize)*fraction;
@@ -120,6 +124,7 @@ function trendCloud(field, toggle, onPick, initial = 0) {
   field.onfocusout=()=>{key=-1;wake()};
   field.onkeydown=e=>{if(e.key==='Escape')pin(-1)};
   if(points.length)front(initial,1);
+  // The host calls refresh() when a hidden tab or view becomes visible.
   new ResizeObserver(refresh).observe(field);
   refresh();
   return {pin,refresh};
