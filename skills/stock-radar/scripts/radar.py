@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import urlopen
 
 from sorting import preview
+from language import language
 
 BOARDS = ("most_actively_traded", "top_gainers", "top_losers")
 
@@ -83,7 +84,7 @@ def collect(limit):
     return report
 
 
-def render(report, social, output):
+def render(report, social, output, lang="zh"):
     if social and social["day"] != report["day"]:
         raise ValueError("X 样本与行情日期不一致")
     for item in social.get("items", {}).values():
@@ -91,15 +92,20 @@ def render(report, social, output):
             url = urlsplit(link)
             if url.scheme != "https" or url.netloc not in ("x.com", "www.x.com", "twitter.com") or not re.fullmatch(r"/[\w]+/status/\d+/?", url.path):
                 raise ValueError("需要有效的 X 帖子链接")
+    if lang not in ("zh", "en"):
+        raise ValueError("Invalid language")
     payload = json.dumps(dict(report, social=social), ensure_ascii=False, allow_nan=False)
     template = Path(__file__).with_name("report.html").read_text(encoding="utf-8")
     before, after = template.split("__DATA__")
-    page = before.replace("__PREVIEW__", preview(report, social))
+    before = before.replace("__LANG__", lang).replace("__CHECKED__", "checked" if lang == "en" else "")
+    page = before.replace("__PREVIEW__", preview(report, social, lang))
     output.write_text(page + payload.replace("<", r"\u003c") + after, encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--lang", choices=("zh", "en"))
+    parser.add_argument("--prompt", default="")
     parser.add_argument("--history", type=int, choices=range(21), default=20)
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--social", type=Path)
@@ -114,7 +120,7 @@ def main():
         path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     social = json.loads(args.social.read_text(encoding="utf-8")) if args.social else {}
     output = args.out / ("Stock-Radar-" + session(report["day"]) + ".html")
-    render(report, social, output)
+    render(report, social, output, args.lang or language(args.prompt))
     print(output, *report["warnings"], sep="\n")
 
 

@@ -65,3 +65,32 @@ class RadarTests(unittest.TestCase):
         for key in ("ticker", "price", "change", "volume", "ratio", "posts"):
             for direction in ("asc", "desc"):
                 self.assertIn(f'for="board0-{key}-{direction}"', preview)
+
+    def test_instruction_language(self):
+        self.assertEqual(radar.language("@stock-radar 今天看 $NVDA"), "zh")
+        self.assertEqual(radar.language("Review $ANT https://example.com/中文"), "en")
+        self.assertEqual(radar.language(""), "zh")
+
+    def test_bilingual_snapshot_and_override(self):
+        import json
+        from tempfile import TemporaryDirectory
+        report = radar.parse(feed())
+        social = dict(day=report["day"], window="ET", items={
+            "TEST0": dict(summary={"zh": "成交量上升", "en": "Volume rose <today>"}, links=[])
+        })
+        with TemporaryDirectory() as folder:
+            snapshot, posts = Path(folder) / "data.json", Path(folder) / "posts.json"
+            snapshot.write_text(json.dumps(report), encoding="utf-8")
+            posts.write_text(json.dumps(social), encoding="utf-8")
+            for extra, lang in [([], "en"), (["--lang", "zh"], "zh")]:
+                argv = ["radar", "--snapshot", str(snapshot), "--social", str(posts),
+                        "--out", folder, "--prompt", "Show active stocks", *extra]
+                with patch.object(sys, "argv", argv), patch("builtins.print"):
+                    radar.main()
+                page = next(Path(folder).glob("*.html")).read_text(encoding="utf-8")
+                preview = page.split("<script>")[0]
+                self.assertIn(f'<html lang="{lang}">', preview)
+                switch = preview.split('id="english"', 1)[1].split(">", 1)[0]
+                self.assertEqual("checked" in switch, lang == "en")
+                for phrase in ("成交量上升", "Volume rose &lt;today&gt;", "Most active", "成交股数"):
+                    self.assertIn(phrase, preview)

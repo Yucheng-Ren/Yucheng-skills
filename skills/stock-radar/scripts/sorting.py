@@ -1,5 +1,6 @@
 """Generate offline column controls for HTML previews without JavaScript."""
 from html import escape
+from language import pair, summary, warning
 
 COLUMNS = dict(ticker="代码", price="股价", change="涨跌幅", volume="成交股数",
                ratio="RVOL", posts="X 样本")
@@ -11,7 +12,7 @@ def ordered(rows, key, descending):
     return sorted(present, key=lambda r: r[key], reverse=descending) + missing
 
 
-def sortable(rows, columns, prefix, row_html):
+def sortable(rows, columns, prefix, row_html, lang="zh"):
     """Render each row once. Use raw values, not the formatted display strings."""
     rows = ordered(rows, "volume", True)
     css = [
@@ -29,9 +30,12 @@ def sortable(rows, columns, prefix, row_html):
         for desc in (key != "ticker", key == "ticker"):
             name = f"{prefix}-{key}-{'desc' if desc else 'asc'}"
             checked = ' checked' if key == "volume" and desc else ''
-            hint = "降序" if desc else "升序"
+            if lang == "en":
+                hint = key + (" descending" if desc else " ascending")
+            else:
+                hint = COLUMNS.get(key, key) + ("降序" if desc else "升序")
             controls.append(f'<input type="radio" name="{prefix}" id="{name}"'
-                            f' aria-label="{title}{hint}"{checked}>')
+                            f' aria-label="{escape(hint)}"{checked}>')
             for pos, row in enumerate(ordered(rows, key, desc)):
                 ranks[id(row)].append(f"--{name}:{pos}")
             target = f"#{name}:checked~.sr-head .{key}"
@@ -51,7 +55,7 @@ def sortable(rows, columns, prefix, row_html):
             f'<div class="sr-head">{"".join(headers)}</div>{body}</div>')
 
 
-def preview(report, social):
+def preview(report, social, lang="zh"):
     def row_html(row):
         ticker = row["ticker"]
         values = [ticker, str(row["price"]), f'{row["change"]:+.2f}%',
@@ -59,26 +63,30 @@ def preview(report, social):
                   "—" if row["posts"] is None else str(row["posts"])]
         cells = "".join(f"<span>{escape(v)}</span>" for v in values)
         item = social.get("items", {}).get(ticker, {})
-        links = "".join(f'<a href="{escape(url)}">原帖 {i}</a>'
+        links = "".join(f'<a href="{escape(url)}"> {pair("原帖", "Post")} {i}</a>'
                         for i, url in enumerate(item.get("links", []), 1))
-        summary = escape(item.get("summary", "暂无可验证的 X 样本"))
-        return f'<details><summary>{cells}</summary><p>{summary}</p>{links}</details>'
+        description = summary(item)
+        return f'<details><summary>{cells}</summary><p>{description}</p>{links}</details>'
 
     parts = [f'<small>Alpha Vantage · {escape(report["updated"])} · USD</small>']
     volume = report["boards"]["most_actively_traded"]
     ratios = report["ratios"]
     boards = [volume, report["boards"]["top_gainers"], report["boards"]["top_losers"],
               [r for r in volume if (ratios.get(r["ticker"]) or 0) >= 2]]
-    for i, (name, board) in enumerate(zip(("成交量", "涨幅", "跌幅", "放量 ≥2×"), boards)):
+    columns = {key: pair(COLUMNS[key], title) for key, title in zip(
+        COLUMNS, ("Ticker", "Price", "Change", "Volume", "RVOL", "X posts"))}
+    names = [pair("成交量", "Most active"), pair("涨幅", "Gainers"),
+             pair("跌幅", "Losers"), pair("放量 ≥2×", "RVOL ≥2×")]
+    for i, (name, board) in enumerate(zip(names, boards)):
         rows = []
         for row in board:
             item = social.get("items", {}).get(row["ticker"])
             rows.append(dict(row, ratio=ratios.get(row["ticker"]),
                              posts=len(item["links"]) if item else None))
-        grid = sortable(rows, COLUMNS, f"board{i}", row_html) if rows else "暂无数据"
+        grid = sortable(rows, columns, f"board{i}", row_html, lang) if rows else pair("暂无数据", "No data")
         opened = " open" if not i else ""
         parts.append(f'<details{opened}><summary>{name} · {len(rows)}</summary>'
                      f'<section>{grid}</section></details>')
-    parts.append(f'<p>RVOL 覆盖 {len(ratios)}/{len(volume)} · '
-                 f'{escape(" ".join(report["warnings"]))} {escape(social.get("window", ""))}</p>')
+    parts.append(f'<p>{pair("RVOL 覆盖", "RVOL coverage")} {len(ratios)}/{len(volume)} · '
+                 f'{warning(" ".join(report["warnings"]))} {escape(social.get("window", ""))}</p>')
     return "".join(parts)
