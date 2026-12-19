@@ -15,14 +15,23 @@ td,th{text-align:right;border-bottom:1px solid #293242;padding:12px 9px}td:first
 th button,td button{background:none;padding:0;font-weight:600}tr:hover,aside{background:#1b2330}
 aside{padding:18px;border-radius:10px;margin-bottom:12px}a{margin-right:12px}
 @media(max-width:600px){body{font-size:13px}input{width:100%}td,th{padding:10px 5px}}
+th[aria-sort] button{color:#81e7c6}
+th button{width:100%;text-align:inherit;min-height:44px}
+#preview summary{cursor:pointer;padding:12px 0}
+#preview .sr-grid{min-width:610px}
+#preview .sr-head,#preview .sr-row summary{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr 1fr 1fr;text-align:right}
+#preview .sr-row summary{border-bottom:1px solid #293242}
+#preview .sr-row span:first-child{text-align:left;color:#81e7c6}
 </style>
 <b>STOCK RADAR　/　US</b>
 <h1>美股收盘雷达</h1>
-<small id="stamp"></small>
+<small>默认按成交股数从高到低排列。点列名排序，再点反向。</small>
+<div id="preview">__PREVIEW__</div>
+<div id="live" hidden><small id="stamp"></small>
 <nav><input type="search" placeholder="搜索代码" aria-label="搜索代码"></nav>
 <aside hidden></aside>
 <section><table><thead><tr></tr></thead><tbody></tbody></table></section>
-<p id="info"></p>
+<p id="info"></p></div>
 <small>点击代码查看 X 讨论。RVOL 为当日成交股数除以前 20 个交易日的均量。缺失值以 — 标记。放量榜仅覆盖成交量榜中有数据的标的。</small>
 <script>
 const data = __DATA__;
@@ -37,7 +46,7 @@ $('#stamp').textContent = 'Alpha Vantage · ' + data.updated + ' · USD';
 const active = data.boards.most_actively_traded;
 const boards = [active, data.boards.top_gainers, data.boards.top_losers, active.filter(r=>data.ratios[r.ticker]>=2)];
 const columns = ['ticker','price','change','volume','ratio','posts'];
-let tab=0, sort=-1, direction=-1;
+let tab=0, sort=columns.indexOf("volume"), direction=-1;
 function details(ticker){
   const panel=$('aside'), item=data.social.items?.[ticker];
   panel.hidden=false;
@@ -53,7 +62,7 @@ function draw(){
   const rows=boards[tab].filter(r=>r.ticker.includes(query)).map(r=>({
     ...r,ratio:data.ratios[r.ticker],posts:data.social.items?.[r.ticker]?.links.length
   }));
-  if(sort>=0) rows.sort((a,b)=>{
+  rows.sort((a,b)=>{
     const x=a[columns[sort]], y=b[columns[sort]];
     if(x==null || y==null) return Number(x==null)-Number(y==null);
     return direction*(x>y?1:x<y?-1:0);
@@ -70,19 +79,26 @@ function draw(){
   });
   $('#info').textContent=rows.length+' 条 · RVOL 覆盖 '+Object.keys(data.ratios).length+'/'+active.length+' · '+data.warnings.join(' ');
   document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tab));
-  document.querySelectorAll('th button').forEach((b,i)=>b.textContent=b.title+(i===sort?(direction===1?' ↑':' ↓'):''));
+  document.querySelectorAll('th button').forEach((b,i)=>{
+    const selected=i===sort;
+    b.textContent=b.title+(selected?(direction===1?' ↑':' ↓'):' ↕');
+    if(selected) b.parentElement.setAttribute('aria-sort',direction===1?'ascending':'descending');
+    else b.parentElement.removeAttribute('aria-sort');
+  });
 }
 ['成交量','涨幅','跌幅','放量 ≥2×'].forEach((name,i)=>{
   const button=create($('nav'),'button',name);
-  button.onclick=()=>{tab=i;sort=i===3?4:-1;direction=-1;$('aside').hidden=true;draw()};
+  button.onclick=()=>{tab=i;$('aside').hidden=true;draw()};
 });
 $('nav').append($('input'));
 ['代码','股价','涨跌幅','成交股数','RVOL','X 样本'].forEach((name,i)=>{
   const b=create(create($('tr'),'th'),'button');
   b.title=name;
-  b.onclick=()=>{direction=sort===i?-direction:-1;sort=i;draw()};
+  b.onclick=()=>{direction=sort===i?-direction:(columns[i]==="ticker"?1:-1);sort=i;draw()};
 });
 $('input').oninput=()=>{$('aside').hidden=true;draw()};
 draw();
+$('#live').hidden=false;
+$('#preview').hidden=true;
 </script>
 </html>
